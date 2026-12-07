@@ -1,6 +1,19 @@
-$(function () {
+// Popup script for dashboard.html: load, save and reset the voice settings.
 
-    $("#save").on('click', function () {
+$(function () {
+    var DEFAULT_SETTINGS = {pitch: '1', rate: '1', volume: '1'};
+
+    function showSettings(settings) {
+        $('#pitch').val(String(settings.pitch));
+        $('#rate').val(String(settings.rate));
+        $('#volume').val(String(settings.volume));
+    }
+
+    chrome.storage.sync.get('settings', function (s) {
+        showSettings(Object.assign({}, DEFAULT_SETTINGS, s && s.settings));
+    });
+
+    $('#save').on('click', function () {
         chrome.storage.sync.set({
             settings: {
                 pitch: $('#pitch').val(),
@@ -8,21 +21,12 @@ $(function () {
                 volume: $('#volume').val()
             }
         }, function () {
-            // Notify that we saved.
             alert('Settings saved');
         });
     });
-});
 
-$(function () {
-    chrome.storage.sync.get("settings", function (s) {
-        pitch: $('#pitch').val(s.settings.pitch);
-        rate: $('#rate').val(s.settings.rate);
-        volume: $('#volume').val(s.settings.volume);
-    });
-    $("#default").on('click', function () {
-        pitch: $('#pitch').val("1");
-        rate: $('#rate').val("1");
-        volume: $('#volume').val("1");
+    // Resets the form only; click Save to persist the defaults.
+    $('#default').on('click', function () {
+        showSettings(DEFAULT_SETTINGS);
     });
 });

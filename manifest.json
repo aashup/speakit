@@ -1,50 +1,52 @@
 {
-  "name": "Text to voice",
-  "description": "Convert to voice",
-  "version": "1.0",
-  "manifest_version": 2,
+  "name": "SpeakIt – Text to Voice",
+  "description": "Read selected text aloud",
+  "version": "1.1",
+  "manifest_version": 3,
   "background": {
-    "scripts": ["js/background.js"]
+    "service_worker": "js/background.js"
   },
-  "content_scripts": [ {
-    "all_frames": true,
-    "js": [
-      "js/content.js"
-    ],
-    "matches": [ "http://*/*", "https://*/*" ],
-    "run_at": "document_end"
-  }],
-  "web_accessible_resources":[
-    "resource/*"
+  "content_scripts": [
+    {
+      "all_frames": true,
+      "js": ["js/content.js"],
+      "matches": ["http://*/*", "https://*/*"],
+      "run_at": "document_end"
+    }
   ],
-  "browser_action": {
+  "action": {
     "default_popup": "dashboard.html",
-    "default_icon": "img/icon_64.png"
+    "default_icon": {
+      "16": "img/icon_16.png",
+      "32": "img/icon_32.png",
+      "64": "img/icon_64.png",
+      "128": "img/icon_128.png"
+    }
   },
   "icons": {
-    "128": "img/icon_128.png",
-    "64": "img/icon_64.png",
+    "16": "img/icon_16.png",
     "32": "img/icon_32.png",
-    "16": "img/icon_16.png"
+    "64": "img/icon_64.png",
+    "128": "img/icon_128.png"
   },
   "permissions": [
     "contextMenus",
-    "tabs",
-    "storage",
-    "tts"
+    "storage"
   ],
   "commands": {
     "start-ttl": {
       "suggested_key": {
-        "default": "Ctrl+Shift+3"
+        "default": "Ctrl+Shift+3",
+        "mac": "MacCtrl+Shift+3"
       },
-      "description": "This shortcut key for start read."
+      "description": "Start reading the selected text"
     },
     "stop-ttl": {
       "suggested_key": {
-        "default": "Ctrl+Shift+2"
+        "default": "Ctrl+Shift+2",
+        "mac": "MacCtrl+Shift+2"
       },
-      "description": "This shortcut key for stop read."
+      "description": "Stop reading"
     }
   }
 }

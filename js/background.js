@@ -1,44 +1,45 @@
-(function () {
-    contextMenu = {
-        "id": "text-to-voice",
-        "title": "Text to voice",
-        "contexts": ["selection"],
-        "visible": true,
-    };
-    chrome.contextMenus.create(contextMenu);
-})();
-(function () {
-    chrome.runtime.onMessage.addListener(
-        function (request, sender, sendResponse) {
-            console.log(sender.tab ?
-                "from a content script:" + sender.tab.url :
-                "from the extension");
-            if (request.greeting == "hello")
-                sendResponse({farewell: "goodbye"});
-        });
-})();
+// Service worker (Manifest V3). Routes context-menu clicks and keyboard
+// commands to the content script of the active tab, which does the speaking.
+
+var MENU_ID = 'text-to-voice';
+
+chrome.runtime.onInstalled.addListener(function () {
+    chrome.contextMenus.create({
+        id: MENU_ID,
+        title: 'Text to voice',
+        contexts: ['selection']
+    });
+});
+
+function sendToTab(tabId, message) {
+    if (typeof tabId !== 'number') {
+        return;
+    }
+    chrome.tabs.sendMessage(tabId, message, function () {
+        // Pages without the content script (chrome://, Web Store, ...) reject
+        // the message; read lastError so Chrome does not log it as unchecked.
+        void chrome.runtime.lastError;
+    });
+}
+
+function sendToActiveTab(message) {
+    chrome.tabs.query({active: true, currentWindow: true}, function (tabs) {
+        if (tabs && tabs[0]) {
+            sendToTab(tabs[0].id, message);
+        }
+    });
+}
 
 chrome.contextMenus.onClicked.addListener(function (info, tab) {
-    chrome.tabs.sendMessage(tab.id, {
-        action: 'speak',
-    });
+    if (info.menuItemId === MENU_ID && tab) {
+        sendToTab(tab.id, {action: 'speak'});
+    }
+});
 
-    return true;
-})
-(function () {
-
-
-    chrome.commands.onCommand.addListener(function (command) {
-        if (command === "start-ttl") {
-            chrome.tabs.query({active: true, currentWindow: true}, function (tabs) {
-                chrome.tabs.sendMessage(tabs[0].id, {
-                    action: 'speak',
-                });
-            });
-        }
-        if (command === "stop-ttl") {
-            chrome.ttl.stop();
-        }
-        console.log('Command:', command);
-    });
-})();
+chrome.commands.onCommand.addListener(function (command) {
+    if (command === 'start-ttl') {
+        sendToActiveTab({action: 'speak'});
+    } else if (command === 'stop-ttl') {
+        sendToActiveTab({action: 'stop'});
+    }
+});
