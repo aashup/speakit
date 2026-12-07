@@ -21,7 +21,7 @@ $(function () {
                 volume: $('#volume').val()
             }
         }, function () {
-            alert('Settings saved');
+            $('#status').attr('class', 'text-muted').text('Voice settings saved.');
         });
     });
 

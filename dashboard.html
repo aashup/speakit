@@ -2,82 +2,95 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>SpeakIt Settings</title>
+    <title>SpeakIt</title>
     <link rel="stylesheet" href="js/bootstrap.min.css">
+    <style>
+        body { width: 360px; padding: 12px; font-size: 13px; }
+        h6 { font-weight: 600; margin-bottom: 8px; }
+        section { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #eee; }
+        section:last-of-type { border-bottom: 0; }
+        .setting { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+        .setting select { width: 140px; }
+        #status { min-height: 18px; font-size: 12px; }
+        #fieldPicker { display: none; max-height: 140px; overflow-y: auto; border: 1px solid #ddd;
+                       background: #fafafa; padding: 6px; margin-bottom: 6px; }
+        #fieldPicker label { display: flex; align-items: center; margin: 0 0 3px; font-size: 12px; }
+        #fieldPicker input { margin-right: 6px; }
+        #profileList { max-height: 140px; overflow-y: auto; }
+        .profile { display: flex; justify-content: space-between; align-items: center;
+                   background: #f1f3f5; padding: 5px 6px; margin-bottom: 5px; border-radius: 4px; }
+        .profile-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+        .empty { color: #666; font-style: italic; font-size: 12px; }
+    </style>
 </head>
 <body>
-<div style="width: 400px">
-    <div class="container">
-        <table width="100%" class="table table-responsive">
-            <tr>
-                <td>Pitch</td>
-                <td>:</td>
-                <td>
-                    <select name="pitch" id="pitch">
-                        <option value="0.25">0.25</option>
-                        <option value="0.5">0.5</option>
-                        <option value="1" selected>1</option>
-                        <option value="1.25">1.25</option>
-                        <option value="1.5">1.5</option>
-                        <option value="2">2</option>
-                    </select>
-                </td>
-            </tr>
 
-            <tr>
-                <td>Rate</td>
-                <td>:</td>
-                <td>
-                    <select name="rate" id="rate">
-                        <option value="0.25">0.25</option>
-                        <option value="0.5">0.5</option>
-                        <option value="1" selected>1</option>
-                        <option value="1.25">1.25</option>
-                        <option value="1.5">1.5</option>
-                        <option value="2">2</option>
-                    </select>
-                </td>
-            </tr>
-
-            <tr>
-                <td>Volume</td>
-                <td>:</td>
-                <td>
-                    <select name="volume" id="volume">
-                        <option value="0.1">1</option>
-                        <option value="0.2">2</option>
-                        <option value="0.3">3</option>
-                        <option value="0.4">4</option>
-                        <option value="0.5">5</option>
-                        <option value="0.6">6</option>
-                        <option value="0.7">7</option>
-                        <option value="0.8">8</option>
-                        <option value="0.9">9</option>
-                        <option value="1" selected>10</option>
-                    </select>
-                </td>
-            </tr>
-
-            <tr>
-                <td>&nbsp;</td>
-                <td>&nbsp;</td>
-                <td>&nbsp;</td>
-            </tr>
-            <tr>
-                <td>&nbsp;</td>
-                <td>
-                    <button id="default">Default Config</button>
-                </td>
-                <td>
-                    <button id="save">Save Config</button>
-                </td>
-            </tr>
-        </table>
+<section>
+    <h6>🔊 Voice settings</h6>
+    <div class="setting">
+        <label for="pitch" class="mb-0">Pitch</label>
+        <select id="pitch" class="form-control form-control-sm">
+            <option value="0.25">0.25</option>
+            <option value="0.5">0.5</option>
+            <option value="1" selected>1</option>
+            <option value="1.25">1.25</option>
+            <option value="1.5">1.5</option>
+            <option value="2">2</option>
+        </select>
     </div>
-</div>
+    <div class="setting">
+        <label for="rate" class="mb-0">Rate</label>
+        <select id="rate" class="form-control form-control-sm">
+            <option value="0.25">0.25</option>
+            <option value="0.5">0.5</option>
+            <option value="1" selected>1</option>
+            <option value="1.25">1.25</option>
+            <option value="1.5">1.5</option>
+            <option value="2">2</option>
+        </select>
+    </div>
+    <div class="setting">
+        <label for="volume" class="mb-0">Volume</label>
+        <select id="volume" class="form-control form-control-sm">
+            <option value="0.1">1</option>
+            <option value="0.2">2</option>
+            <option value="0.3">3</option>
+            <option value="0.4">4</option>
+            <option value="0.5">5</option>
+            <option value="0.6">6</option>
+            <option value="0.7">7</option>
+            <option value="0.8">8</option>
+            <option value="0.9">9</option>
+            <option value="1" selected>10</option>
+        </select>
+    </div>
+    <div class="d-flex">
+        <button id="default" class="btn btn-sm btn-light border mr-2">Default</button>
+        <button id="save" class="btn btn-sm btn-primary">Save</button>
+    </div>
+</section>
+
+<section>
+    <h6>🔤 Hindi tools</h6>
+    <button id="krutiBtn" class="btn btn-sm btn-warning btn-block">Open Kruti Dev converter on page</button>
+    <button id="unlockBtn" class="btn btn-sm btn-info btn-block">Unlock copy &amp; paste on page</button>
+</section>
+
+<section>
+    <h6>📝 Form profiles</h6>
+    <input id="profileName" type="text" class="form-control form-control-sm mb-2" placeholder="Profile name">
+    <button id="scanBtn" class="btn btn-sm btn-primary btn-block">1. Scan form fields</button>
+    <div id="fieldPicker" class="mt-2">
+        <div id="fieldList"></div>
+    </div>
+    <button id="saveProfileBtn" class="btn btn-sm btn-success btn-block" style="display: none">2. Save profile</button>
+    <div id="profileList" class="mt-2"><span class="empty">No profiles saved yet.</span></div>
+</section>
+
+<div id="status" class="text-muted"></div>
+
 <script src="js/jquery-3.3.1.min.js"></script>
 <script src="js/optionpage.js"></script>
+<script src="js/tools-popup.js"></script>
 </body>
 </html>

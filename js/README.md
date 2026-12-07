@@ -1,78 +1,114 @@
 # js/
 
-Scripts for the "Text to voice" Chrome extension, plus vendored third-party
-libraries used by the popup (`dashboard.html`).
+Scripts for the SpeakIt extension, plus vendored third-party libraries used by
+the popup (`dashboard.html`).
 
-## Own scripts
+| Script | Runs in | Purpose |
+| --- | --- | --- |
+| `background.js` | Service worker | Context menu and keyboard shortcuts → `speak` / `stop` |
+| `content.js` | Every page frame | Speaks the selection |
+| `kruti.js` | Every page frame (+ Node) | Unicode → Kruti Dev converter |
+| `page-tools.js` | Every page frame (popup talks to the top frame) | Kruti widget, copy unlock, form scan/fill |
+| `optionpage.js` | Popup | Voice settings |
+| `tools-popup.js` | Popup | Hindi tools buttons and form profiles |
 
-### background.js (service worker)
+Content scripts are loaded in this order (see `manifest.json`):
+`content.js`, `kruti.js`, `page-tools.js`. `page-tools.js` uses the global
+`KRUTI` that `kruti.js` defines.
 
-Registered in `manifest.json` as `"background": {"service_worker": "js/background.js"}`.
-Plain top-level code with no DOM or `window`.
+## background.js (service worker)
 
-- Creates the context-menu item `text-to-voice` ("Text to voice", shown on a
-  selection) in `chrome.runtime.onInstalled`, so it is not created again
-  each time the worker restarts.
-- On a click of that menu item, sends `{action: 'speak'}` to the clicked tab.
-- On keyboard commands, sends to the active tab of the current window:
-  - `start-ttl` sends `{action: 'speak'}`
-  - `stop-ttl` sends `{action: 'stop'}`
-- Sends with a callback that reads `chrome.runtime.lastError`, so pages with no
-  content script (e.g. `chrome://`) fail silently.
-- Receives no messages.
+- Creates the context-menu item `text-to-voice` (shown on a selection) in
+  `chrome.runtime.onInstalled`, so it isn't created again when the worker restarts.
+- Context-menu click → sends `{action: 'speak'}` to that tab.
+- Shortcut `start-ttl` → `{action: 'speak'}`, `stop-ttl` → `{action: 'stop'}`,
+  both to the active tab.
+- Reads `chrome.runtime.lastError` so pages without content scripts fail quietly.
 
-### content.js (content script)
+## content.js (speech)
 
-Injected into pages (all frames). Receives:
+- `{action: 'speak'}`: reads the selection in its own frame. If it's empty,
+  does nothing (so only the frame holding the selection speaks). Otherwise loads
+  `settings`, cancels any speech in progress and speaks with
+  `window.speechSynthesis`, applying pitch, rate and volume.
+- `{action: 'stop'}`: `speechSynthesis.cancel()`.
 
-- `{action: 'speak'}`: reads the selection in its own frame. If it is empty
-  it does nothing, so only the frame holding the selection speaks. Otherwise
-  it loads `settings` from storage, cancels any speech in progress and speaks
-  the text with `window.speechSynthesis`, applying `pitch`, `rate` and `volume`.
-- `{action: 'stop'}`: calls `speechSynthesis.cancel()`.
+## kruti.js (converter)
 
-Sends no messages.
+`KRUTI.convert(text)` converts Unicode Hindi to Kruti Dev 010. Steps:
 
-### optionpage.js (popup script)
+1. Normalize to NFC (nukta letters become consonant + ़).
+2. Move each reph (र् at the start of a cluster) to after the cluster and its
+   vowel signs, as a marker that becomes `Z`.
+3. Move each short-i matra (ि) to before its whole consonant cluster (`f`).
+4. Longest-match lookup against a table of conjuncts, half consonants
+   (`C्`), `C्र` forms, nukta forms, letters, signs, digits and punctuation.
+   Anything not in the table (spaces, Latin text, newlines) passes through.
 
-Loaded by `dashboard.html` after jQuery. Works on the selects `#pitch`,
-`#rate`, `#volume` and the buttons `#save`, `#default`.
+Also works under Node (`module.exports`); tests are in `test/kruti.test.js`.
 
-- On open, fills the selects from the saved `settings` (or the defaults).
-- **Save** writes the selected values to storage and shows an alert.
-- **Default** resets the selects to `1`. It does not save until **Save** is clicked.
+## page-tools.js (on-page tools)
+
+Messages are sent by `tools-popup.js` with `{frameId: 0}`, so only the top
+frame answers. Every reply is `{ok: true, ...}`.
+
+| Message | Reply | Effect |
+| --- | --- | --- |
+| `{action: 'kruti_widget'}` | `{ok}` | Adds the converter panel (in a Shadow DOM), or shows/hides it if already there |
+| `{action: 'unlock_copy'}` | `{ok}` | Stops page handlers for copy, cut, paste, contextmenu, selectstart and dragstart; forces `user-select: text` |
+| `{action: 'form_scan'}` | `{ok, fields: [{key, label, kind, value}]}` | Lists form fields and their current values |
+| `{action: 'form_fill', data: {key: value}}` | `{ok, count}` | Writes values into matching fields and fires `input` and `change` |
+
+Form fields:
+
+- Skipped: `hidden`, `submit`, `button`, `reset`, `image`, `file`, `password`, and disabled fields.
+- `key` is `name`, else `id`, else `field_<position>`. Same-name checkboxes get
+  `name=value`; a radio group is one field keyed by its name.
+- `kind` and saved `value`:
+
+  | kind | value |
+  | --- | --- |
+  | `text` (inputs, textarea, single select) | string |
+  | `checkbox` | boolean (checked) |
+  | `radio` | value of the checked radio, or `''` |
+  | `multi` (multi-select) | array of selected values |
+
+- `label` comes from `aria-label`, then the field's `<label>`, then `placeholder`,
+  then the key (a radio group uses its `<legend>`).
+- Text values are written with the element's native `value` setter so
+  framework-controlled inputs (React) pick up the change.
+
+## optionpage.js (voice settings)
+
+Uses jQuery. On open, fills `#pitch`, `#rate`, `#volume` from `settings` (or
+defaults). **Save** stores them; **Default** resets the selects to 1 without
+saving. Messages go to `#status`.
+
+## tools-popup.js (Hindi tools and profiles)
+
+- **Open Kruti Dev converter** → `kruti_widget`, then closes the popup.
+- **Unlock copy & paste** → `unlock_copy`.
+- **Scan** → `form_scan`, then shows a checklist of fields with their values.
+- **Save profile** → stores the ticked fields under the given name (asks before
+  replacing an existing profile).
+- **Fill** → `form_fill` with that profile; **Del** → deletes it after confirming.
+- If the page has no content script, shows an error in `#status` instead.
 
 ## Storage
 
-`chrome.storage.sync`, key `settings`:
-
-```js
-{ settings: { pitch: '1', rate: '1', volume: '1' } }
-```
-
-Values are saved as strings from the selects; `content.js` converts them with
-`Number()`. If nothing has been saved yet, both scripts fall back to
-`pitch: 1, rate: 1, volume: 1`.
-
-## Message flow
-
-```
-context menu "text-to-voice" --+
-command "start-ttl" -----------+--> background.js --{action:'speak'}--> content.js --> speechSynthesis.speak()
-command "stop-ttl" ------------+                  --{action:'stop'}---> content.js --> speechSynthesis.cancel()
-
-dashboard.html + optionpage.js --> chrome.storage.sync "settings" <-- read by content.js on each speak
-```
+| Area | Key | Shape | Written by |
+| --- | --- | --- | --- |
+| `chrome.storage.sync` | `settings` | `{pitch, rate, volume}` (strings, default `'1'`) | `optionpage.js` |
+| `chrome.storage.local` | `formProfiles` | `{profileName: {fieldKey: value}}` | `tools-popup.js` |
 
 ## Vendored third-party files
 
 | File | Library | Used? |
 | --- | --- | --- |
-| `jquery-3.3.1.min.js` | jQuery 3.3.1 | Yes, by `dashboard.html` (required by `optionpage.js`) |
-| `bootstrap.min.css` | Bootstrap 4 CSS | Yes, by `dashboard.html` |
+| `jquery-3.3.1.min.js` | jQuery 3.3.1 | Yes, by `optionpage.js` |
+| `bootstrap.min.css` | Bootstrap 4 CSS | Yes, popup styling |
 | `bootstrap.min.js` | Bootstrap 4 JS | No |
 | `jquery-3.2.1.slim.min.js` | jQuery 3.2.1 slim | No |
 
-The unused files are not referenced anywhere in the extension and could be
-removed. Do not edit the vendored files; replace them with upstream copies to
-update.
+The unused files aren't referenced anywhere and could be removed. Don't edit
+vendored files; replace them with upstream copies to update.
